@@ -202,6 +202,25 @@ class TestElementPlot(LoggingComparison, TestBokehPlot):
         checkbox.value = True
         assert plot.handles["glyph_renderer"].visible
 
+    def test_element_update_frame_keeps_user_hidden_renderer(self):
+        # A renderer hidden by the user (e.g. via the legend) stays hidden
+        # when the frame is updated.
+        hmap = hv.HoloMap({i: hv.Curve([0, i], label="a") for i in range(3)})
+        plot = bokeh_renderer.get_plot(hmap)
+        renderer = plot.handles["glyph_renderer"]
+        renderer.visible = False
+        plot.update((1,))
+        assert not renderer.visible
+
+    def test_element_update_frame_restores_visibility_of_missing_element(self):
+        dmap = hv.DynamicMap(lambda i: hv.Curve([0, i]) if i != 1 else None, kdims="i").redim.values(i=[0, 1, 2])
+        plot = bokeh_renderer.get_plot(dmap)
+        renderer = plot.handles["glyph_renderer"]
+        plot.update((1,))
+        assert not renderer.visible
+        plot.update((2,))
+        assert renderer.visible
+
     def test_element_xformatter_string(self):
         curve = hv.Curve(range(10)).opts(xformatter="%d")
         plot = bokeh_renderer.get_plot(curve)

@@ -492,6 +492,11 @@ class ElementPlot(BokehPlot, GenericElementPlot):
     _categorical = False
     _allow_implicit_categories = True
 
+    # Visibility of the glyph renderer (e.g. set by a legend click) at the
+    # time the element went missing from a dynamic frame, restored when
+    # the element returns.
+    _visible_before_missing = None
+
     # Declare which styles cannot be mapped to a non-scalar dimension
     _nonvectorized_styles = []
 
@@ -2683,9 +2688,14 @@ class ElementPlot(BokehPlot, GenericElementPlot):
             self.current_frame = element
 
         renderer = self.handles.get("glyph_renderer", None)
-        visible = element is not None
         if hasattr(renderer, "visible"):
-            renderer.visible = visible
+            if element is None:
+                if self._visible_before_missing is None:
+                    self._visible_before_missing = renderer.visible
+                renderer.visible = False
+            elif self._visible_before_missing is not None:
+                renderer.visible = self._visible_before_missing
+                self._visible_before_missing = None
 
         if (
             (self.batched and not element)
